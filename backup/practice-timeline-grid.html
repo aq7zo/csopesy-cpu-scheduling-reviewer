@@ -1,0 +1,59 @@
+<!-- BACKUP: exam-style practice timeline table for multi-core (one input per CPU per ms).
+     Replaced by the drag-and-drop practice Gantt chart with one lane per CPU.
+     To restore, paste each part back into index.html:
+       CSS   -> inside the main <style> block
+       HTML  -> inside <section id="scratch">, after the s-gantt wrapper; add class="one" to #s-tray, the
+                .gantt-wrap holding #s-gantt, the first .panel-col, #s-warn and #s-result
+       JS    -> just before function renderScratch()
+       Hooks -> see the end of this file -->
+
+<style>
+#s-cellt{margin-right:12px} /* room for the last time label hanging past the edge */
+#s-cellt td{padding:3px 2px;border:none;border-inline:1px solid var(--ink);text-align:right}
+#s-cellt td:first-child{border-left-color:var(--surface)} /* lines only at time boundaries, starting at 0 */
+/* time labels sit centred on the cell boundary they mark, with no header borders */
+#s-cellt th{border:none;padding:0;height:20px;position:relative;font:12px var(--mono);color:var(--ink);letter-spacing:0}
+#s-cellt th span{position:absolute;right:0;bottom:3px;transform:translateX(50%)}
+#s-cellt td:first-child{font:600 12px var(--mono);padding:0 8px;text-align:left}
+#s-cellt input.ok{border-color:var(--good);background:var(--good-soft)}
+#s-cellt input.no{border-color:var(--bad);background:var(--bad-soft)}
+#s-cellt input{width:38px;font:13px var(--mono);padding:4px 3px;text-align:center;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+#scratch.multi .one,#scratch:not(.multi) .multi-only{display:none!important}
+</style>
+
+<!-- HTML -->
+    <div class="multi-only" style="display:grid;gap:8px">
+      <span class="label">Label each time cell with the process running on that CPU (P1, or just 1), or 0 if it is unoccupied</span>
+      <div class="scroll"><table id="s-cellt"></table></div>
+      <div class="row"><button id="s-ccheck" type="button" class="primary">Check timeline</button><button id="s-cclear" type="button">Clear</button><span class="score" id="s-cscore"></span></div>
+    </div>
+
+<script>
+const cellAns={};
+const cellClear=()=>{for(const k in cellAns)delete cellAns[k];$("s-cscore").textContent=""};
+function solGrid(){ // g[c][t] = process id on CPU c during [t, t+1), or "0"
+  const T=result.steps.length?result.steps[result.steps.length-1].e:0,g=[...Array(cores)].map(()=>Array(T).fill("0"));
+  result.steps.forEach(x=>{if(x.lanes)for(let t=x.s;t<x.e;t++)x.lanes.forEach((l,c)=>{if(l)g[c][t]=l.p})});return g;
+}
+function renderCells(){
+  if(!result||$("scratch").hidden||cores<2)return;
+  const g=solGrid(),T=g[0].length;
+  $("s-cellt").innerHTML=`<thead><tr><th><span>0</span></th>${g[0].map((_,t)=>`<th><span>${t+1}</span></th>`).join("")}</tr></thead><tbody>`+
+    g.map((row,c)=>`<tr><td>CPU${c}</td>${row.map((_,t)=>`<td><input data-cell="${c}:${t}" value="${cellAns[c+":"+t]??""}" maxlength="3" autocomplete="off" aria-label="CPU${c}, ${t} to ${t+1} ms"></td>`).join("")}</tr>`).join("")+"</tbody>";
+  $("s-cscore").textContent="";
+}
+const cellNorm=v=>{v=v.trim().toUpperCase();return /^\d+$/.test(v)?(+v?"P"+ +v:"0"):v};
+$("s-cellt").addEventListener("input",e=>{const k=e.target.dataset.cell;if(k){cellAns[k]=e.target.value;e.target.classList.remove("ok","no")}});
+$("s-ccheck").onclick=()=>{const g=solGrid();let ok=0,all=0;
+  document.querySelectorAll("#s-cellt input[data-cell]").forEach(i=>{const [c,t]=i.dataset.cell.split(":").map(Number),good=i.value.trim()!==""&&cellNorm(i.value)===g[c][t];
+    i.classList.toggle("ok",good);i.classList.toggle("no",!good);ok+=good;all++});
+  $("s-cscore").textContent=`${ok} / ${all} cells correct`};
+$("s-cclear").onclick=()=>{cellClear();renderCells()};
+</script>
+
+<!-- Hooks used in index.html:
+  renderResults():   $("scratch").classList.toggle("multi",cores>1); ... renderCells();
+  renderScratch():   if(!result||$("scratch").hidden||cores>1)return;   // single-lane chart off for multi-core
+  algo tab click:    cellClear();
+  cores input:       cellClear();
+-->

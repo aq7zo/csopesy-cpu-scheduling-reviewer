@@ -33,7 +33,9 @@ main{max-width:1480px;margin:0 auto;display:grid;gap:12px}
 h1,h2{font-family:var(--display);font-weight:400;letter-spacing:.02em;text-wrap:balance;margin:0;line-height:1.2}
 h1{font-size:2.5rem}
 h2{font-size:1.375rem}
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+/* sticky title bar; the shadow + clip extend its background across the side gutters */
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax)}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 76px)}
 p{margin:0}
 .pair{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:12px;align-items:stretch}
 .pair>.panel{align-content:start}
@@ -74,6 +76,20 @@ button:has(>.ico){display:inline-flex;align-items:center;justify-content:center;
 @media (max-width:900px){.algo-row{grid-template-columns:minmax(0,1fr)}.algo-card{grid-column:auto}.algo-card,.qcard{justify-self:center}.qcard{margin-bottom:0}}
 .algo-card .tabs{justify-content:center}
 #qfield .row{gap:6px}
+#qfield>.row{gap:14px}
+/* stepper: ‹ [value] › with the number still typeable in the middle */
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:7px;background:var(--bg);overflow:hidden}
+.stepper:focus-within{border-color:var(--accent)}
+.stepper button{border:none;border-radius:0;background:none;color:var(--muted);padding:0 4px;height:26px;display:grid;place-items:center}
+.stepper button:hover:not(:disabled){color:var(--ink);background:var(--accent-soft)}
+.stepper button:disabled{opacity:.35;cursor:default}
+#qfield .stepper input{border:none;border-radius:0;background:none;width:30px;padding:2px 0;text-align:center}
+#qfield .stepper input:focus-visible{outline:none}
+/* multi-core Gantt: one labelled bar per CPU, arrivals row offset by the label column */
+.lane{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:6px}
+.lane+.lane+.lane{margin-top:8px} /* gap between CPU lanes only (first lane is the arrivals row) */
+.lane-lbl{font:600 12px var(--mono);color:var(--muted)}
+#s-gantt .lane+.lane+.lane{margin-top:30px} /* practice lanes: room for each lane's own time ticks */
 .sortby{font-size:16px;font-weight:500;margin:0 0 8px}
 .sortby .v{font-size:16px}
 .gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 18px;margin:0}
@@ -92,18 +108,24 @@ code,.mono{font-family:var(--mono);font-size:.92em}
 .arrivals{position:relative;height:30px}
 .arr{position:absolute;transform:translateX(-50%);font:600 11px var(--mono);color:var(--muted);text-align:center;line-height:1.1}
 .arr::after{content:"";display:block;margin:2px auto 0;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid var(--c)}
-.bar{position:relative;height:46px;background:repeating-linear-gradient(90deg,transparent 0 calc(var(--u) - 1px),var(--line) calc(var(--u) - 1px) var(--u));border-radius:6px;border:1px solid var(--line)}
-.seg{position:absolute;top:0;bottom:0;display:grid;place-items:center;background:var(--c);color:var(--on-p);font:600 13px var(--mono);border-right:2px solid var(--surface);transition:opacity .2s}
+.bar{position:relative;height:46px;background:repeating-linear-gradient(90deg,transparent 0 calc(var(--u) - 1px),var(--line) calc(var(--u) - 1px) var(--u));border-radius:5px;border:1px solid var(--line)}
+.seg{position:absolute;top:0;bottom:0;display:grid;place-items:center;background:var(--c);color:var(--on-p);font:600 13px var(--mono);border-right:2px solid var(--surface);border-radius:4px;transition:box-shadow .15s} /* no colour transition: Chrome would keep a stale color-mix() after a theme switch */
 .seg.idle{background:var(--idle);color:var(--muted);font-weight:400}
-.seg.now{box-shadow:inset 0 -4px 0 var(--ink)}
+/* rings and underlines use the bar text colour (dark on the pastel process fills in both themes; ink on idle) */
+.seg.now{box-shadow:inset 0 -2px 0 var(--on-p)}
+.seg.idle.now{box-shadow:inset 0 -2px 0 var(--ink)}
 .seg{cursor:pointer}
-.bar.has-sel .seg:not(.sel){opacity:.35}
-.seg.sel{box-shadow:inset 0 0 0 3px var(--ink);z-index:1}
+/* fade the other bars by mixing their fill toward the surface, so they stay opaque and the grid does not show through */
+.bar.has-sel .seg:not(.sel){background:color-mix(in srgb,var(--c) 45%,var(--surface));color:color-mix(in srgb,var(--ink) 72%,var(--surface))}
+.bar.has-sel .seg.idle:not(.sel){background:color-mix(in srgb,var(--idle) 45%,var(--surface));color:color-mix(in srgb,var(--ink) 72%,var(--surface))}
+.seg.sel{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--on-p) 70%,transparent);z-index:1}
+.seg.idle.sel{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 55%,transparent)}
 .tick{position:absolute;top:100%;transform:translateX(-50%);margin-top:4px;font:12px var(--mono);color:var(--ink)}
 .step-note{font-size:15px;min-height:2.6em}
 .step-note b{font-family:var(--mono)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:30px}
-.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 6px;font:13px var(--mono)}
+.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:5px;padding:2px 8px 2px 6px;font:13px var(--mono);background:var(--surface)}
+.chip .dot,.addbtn .dot,.mark-chip .dot{width:10px;height:10px;border-radius:2px}
 .chip.pick{border-color:var(--ink);background:var(--ink);color:var(--surface)}
 .chip small{color:inherit;opacity:.7}
 /* column gaps: wide after Process and before Status, narrow between AT, BT, Remaining */
@@ -147,21 +169,25 @@ input.no{border-color:var(--bad);background:var(--bad-soft)}
 #ptable input{text-align:right}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.addbtn{display:inline-flex;gap:6px;align-items:center;border-radius:999px;padding:4px 12px 4px 8px;font:500 13px var(--mono)}
+.addbtn{display:inline-flex;gap:6px;align-items:center;border-radius:5px;padding:3px 9px 3px 7px;font:500 13px var(--mono)}
 .addbtn small{color:var(--muted);font-weight:400}
 .addbtn[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
 #s-gantt{padding-right:52px}
 .plus{position:absolute;top:50%;transform:translate(8px,-50%);width:30px;height:30px;padding:0;border-radius:50%;display:grid;place-items:center;font:600 18px/1 var(--body);background:var(--accent);border-color:var(--accent);color:var(--surface);z-index:4}
 .plus:hover{filter:brightness(1.1)}
+.plus:disabled{opacity:.35;cursor:not-allowed;filter:none}
+#s-edit button:disabled{opacity:.45;cursor:not-allowed;border-color:var(--line)}
 #s-gantt .seg{cursor:grab;touch-action:none;user-select:none}
 #s-gantt .seg:active{cursor:grabbing}
 .grip{position:absolute;right:-3px;top:0;bottom:0;width:12px;cursor:ew-resize;z-index:2}
-.grip::after{content:"";position:absolute;right:5px;top:30%;bottom:30%;width:2px;border-radius:1px;background:currentColor;opacity:.5}
+.grip::after{content:"";position:absolute;right:5px;top:30%;bottom:30%;width:2px;border-radius:1px;background:currentColor;opacity:0;transition:opacity .15s}
+.seg:hover .grip::after,.seg.sel .grip::after{opacity:.45}
+@media (hover:none){.grip::after{opacity:.45}}
 .seg.bad{background-image:repeating-linear-gradient(45deg,transparent 0 6px,color-mix(in srgb,var(--bad) 40%,transparent) 6px 9px);box-shadow:inset 0 0 0 2px var(--bad)}
 .arrline{position:absolute;top:-12px;bottom:-6px;width:0;border-left:1px dashed var(--muted);pointer-events:none;z-index:3}
 .mtray{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:28px;margin-bottom:8px}
 .mtray>.label{flex-basis:100%;line-height:1.4}
-.mark-chip{display:inline-flex;gap:5px;align-items:center;border:1px dashed var(--c);border-radius:999px;padding:2px 10px 2px 6px;font:600 12px var(--mono);cursor:grab;touch-action:none;user-select:none;background:var(--surface)}
+.mark-chip{display:inline-flex;gap:5px;align-items:center;border:1px dashed var(--c);border-radius:5px;padding:2px 8px 2px 6px;font:600 12px var(--mono);cursor:grab;touch-action:none;user-select:none;background:var(--surface)}
 .arr.mark{cursor:grab;touch-action:none;user-select:none;padding:0 3px;z-index:5;white-space:nowrap}
 .arr.mark:hover{color:var(--ink)}
 .bar .empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px;padding:0 8px;text-align:center}
@@ -220,12 +246,12 @@ td.sel{outline:2px solid var(--accent);outline-offset:-2px;border-radius:4px}
   <section class="panel">
     <h2>Terms and abbreviations</h2>
     <div class="algo-abbr"><span><b>FCFS</b> First-Come, First-Served</span><span><b>SJF</b> Shortest Job First</span><span><b>NP Priority</b> Non-Preemptive Priority</span><span><b>SRTF</b> Shortest Remaining Time First</span><span><b>RR</b> Round Robin</span><span><b>ms</b> milliseconds, the unit for every time here</span></div>
-    <dl class="gloss"><div><dt><span class="v v-at">AT</span> · Arrival Time</dt><dd>When the process enters the ready queue and can start asking for the CPU.</dd></div><div><dt><span class="v v-bt">BT</span> · Burst Time</dt><dd>How much CPU time the process needs in total to finish.</dd></div><div><dt><span class="v v-st">Start</span> · Start Time</dt><dd>The first moment the process actually gets the CPU.</dd></div><div><dt><span class="v v-ct">CT</span> · Completion Time</dt><dd>The moment the process finishes. Read it off the end of its last bar in the Gantt chart.</dd></div><div><dt><span class="v v-tat">TAT</span> · Turnaround Time</dt><dd>Total time from arrival to finish.<span class="gf"><span class="v v-tat">TAT</span> = <span class="v v-ct">CT</span> − <span class="v v-at">AT</span></span></dd></div><div><dt><span class="v v-wt">WT</span> · Waiting Time</dt><dd>Time spent waiting in the ready queue, not running.<span class="gf"><span class="v v-wt">WT</span> = <span class="v v-tat">TAT</span> − <span class="v v-bt">BT</span></span></dd></div><div><dt><span class="v v-pr">Priority</span></dt><dd>A rank given to each process. Here 1 = highest, so the lowest number goes first.</dd></div><div><dt><span class="v v-bt">Remaining time</span></dt><dd>How much of the burst a process still needs. It shrinks each time the process runs.</dd></div><div><dt><span class="v v-pr">q</span> · Time Quantum</dt><dd>The longest a process may run in one turn under Round Robin. These quizzes use q = 2 ms.</dd></div><div><dt>Ready queue</dt><dd>The processes that have arrived and are waiting for the CPU.</dd></div><div><dt>Gantt chart</dt><dd>A timeline bar showing which process runs at each moment. Bar length = time spent running.</dd></div><div><dt>Preemptive vs non-preemptive</dt><dd>Preemptive: a running process can be interrupted. Non-preemptive: once a process starts, it runs to completion.</dd></div></dl>
+    <dl class="gloss"><div><dt><span class="v v-at">AT</span> (Arrival Time)</dt><dd>When the process enters the ready queue and can start asking for the CPU.</dd></div><div><dt><span class="v v-bt">BT</span> (Burst Time)</dt><dd>How much CPU time the process needs in total to finish.</dd></div><div><dt><span class="v v-st">Start</span> (Start Time)</dt><dd>The first moment the process actually gets the CPU.</dd></div><div><dt><span class="v v-ct">CT</span> (Completion Time)</dt><dd>The moment the process finishes. Read it off the end of its last bar in the Gantt chart.</dd></div><div><dt><span class="v v-tat">TAT</span> (Turnaround Time)</dt><dd>Total time from arrival to finish.<span class="gf"><span class="v v-tat">TAT</span> = <span class="v v-ct">CT</span> − <span class="v v-at">AT</span></span></dd></div><div><dt><span class="v v-wt">WT</span> (Waiting Time)</dt><dd>Time spent waiting in the ready queue, not running.<span class="gf"><span class="v v-wt">WT</span> = <span class="v v-tat">TAT</span> − <span class="v v-bt">BT</span></span></dd></div><div><dt><span class="v v-pr">Priority</span></dt><dd>A rank given to each process. Here 1 = highest, so the lowest number goes first.</dd></div><div><dt><span class="v v-bt">Remaining time</span></dt><dd>How much of the burst a process still needs. It shrinks each time the process runs.</dd></div><div><dt><span class="v v-pr">q</span> (Time Quantum)</dt><dd>The longest a process may run in one turn under Round Robin. These quizzes use q = 2 ms.</dd></div><div><dt>Ready queue</dt><dd>The processes that have arrived and are waiting for the CPU.</dd></div><div><dt>Gantt chart</dt><dd>A timeline bar showing which process runs at each moment. Bar length = time spent running.</dd></div><div><dt>Preemptive vs non-preemptive</dt><dd>Preemptive: a running process can be interrupted. Non-preemptive: once a process starts, it runs to completion.</dd></div></dl>
   </section>
 
   <div class="algo-row">
     <section class="panel algo-card"><div class="tabs" role="tablist" id="tabs"></div></section>
-    <section class="panel qcard" id="qfield" hidden><label class="row">Quantum <input type="number" id="quantum" min="1"> ms</label></section>
+    <section class="panel qcard" id="qfield"><div class="row"><span class="row">Cores <span class="stepper"><button type="button" data-step="-1" aria-label="Fewer cores"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><input type="number" id="cores" min="1" max="4" aria-label="Cores"><button type="button" data-step="1" aria-label="More cores"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></span></span><span class="row" id="qlabel">Quantum <span class="stepper"><button type="button" data-step="-1" aria-label="Shorter quantum"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><input type="number" id="quantum" min="1" aria-label="Quantum in ms"><button type="button" data-step="1" aria-label="Longer quantum"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></span> ms</span></div></section>
   </div>
 
   <section class="panel">
@@ -254,7 +280,7 @@ td.sel{outline:2px solid var(--accent);outline-offset:-2px;border-radius:4px}
     </div>
     <div class="gantt-wrap"><div class="gantt" id="gantt"></div></div>
     <div>
-      <span class="label">Ready queue at this decision · click any bar to see why it runs there</span>
+      <span class="label">Ready queue at this decision. Click any bar to see why it runs there</span>
       <div class="chips" id="queue"></div>
     </div>
     <div id="srtf" hidden>
@@ -280,7 +306,7 @@ td.sel{outline:2px solid var(--accent);outline-offset:-2px;border-radius:4px}
     <div class="s-grid">
       <div class="panel-col">
         <div>
-          <span class="label">Next process · pick one, then press + on the chart to add a bar, drag its edge to resize</span>
+          <span class="label">Next process: pick one, then press + on the chart to add a bar, drag its edge to resize</span>
           <div class="chips" id="s-add" style="margin-top:6px"></div>
         </div>
         <div class="row" id="s-edit"></div>
@@ -291,7 +317,7 @@ td.sel{outline:2px solid var(--accent);outline-offset:-2px;border-radius:4px}
         </div>
       </div>
       <div id="s-rem" class="panel-col" hidden>
-        <span class="label">To keep track remaining burst time, not checked</span>
+        <span class="label">To keep track remaining burst time:</span>
         <div class="scroll"><table id="s-remt"></table></div>
       </div>
     </div>
@@ -334,11 +360,20 @@ const ALGOS={
     sort:"<span class=\"v v-at\">arrival order</span> (first in, first out), each turn capped at one <span class=\"v v-pr\">time quantum</span>",steps:["Line the processes up in a queue by <span class=\"v v-at\">earliest arrival time</span>.","The front process runs for up to one <span class=\"v v-pr\">time quantum</span>.","New arrivals join the back first. Then the process that just ran goes behind them if it is unfinished.","Compute <span class=\"v v-tat\">TAT</span> = <span class=\"v v-ct\">CT</span> − <span class=\"v v-at\">AT</span> and <span class=\"v v-wt\">WT</span> = <span class=\"v v-tat\">TAT</span> − <span class=\"v v-bt\">BT</span>."],
     rule:"Quiz convention: new arrivals enter the queue before the preempted process is re-queued."}
 };
-let procs=JSON.parse(JSON.stringify(QUIZ)),algo="fcfs",q=2,step=0,timer=null,result;
-try{const s=localStorage.getItem("cpu-algo");if(s&&ALGOS[s])algo=s}catch(e){}
+// midterm exam, multi-core section: preemptive SJF on 2 CPUs (priorities are not given there)
+const MC_QUIZ=[{id:"P1",at:0,bt:8,pr:1},{id:"P2",at:2,bt:6,pr:2},{id:"P3",at:3,bt:2,pr:3},{id:"P4",at:5,bt:4,pr:4},{id:"P5",at:8,bt:5,pr:5}];
+const MULTI_RULE={
+  srtf:"At every arrival or finish, the processes with the smallest remaining times run, one per CPU. When two running processes are tied on remaining time, the one that arrived earlier keeps its CPU and the later one is preempted.",
+  rr:"All CPUs share one queue. When a CPU's process finishes or uses up its quantum, that CPU takes the front of the queue. New arrivals join the queue first, then the processes whose quantum ran out, in CPU order.",
+  np:"When a CPU becomes free, it takes the best waiting process. A running process is never interrupted."};
+let algo="fcfs",q=2,cores=1,step=0,timer=null,result;
+try{const s=localStorage.getItem("cpu-algo");if(s&&ALGOS[s])algo=s;const c=+localStorage.getItem("cpu-cores");if(c>=1&&c<=4)cores=c}catch(e){}
+const quizData=()=>JSON.parse(JSON.stringify(cores>1?MC_QUIZ:QUIZ));
+let procs=quizData();
 
 /* ---------- simulation ---------- */
-function simulate(ps,algo,q){
+function simulate(ps,algo,q,k=1){
+  if(k>1)return simulateMulti(ps,algo,q,k);
   const P=ps.map((p,i)=>({...p,i,rem:p.bt,first:null,ct:null,runs:[]}));
   const n=P.length,steps=[];let t=0,done=0;
   const snap=list=>list.map(p=>({id:p.id,i:p.i,at:p.at,bt:p.bt,pr:p.pr,rem:p.rem}));
@@ -394,6 +429,56 @@ function simulate(ps,algo,q){
   return{P,steps};
 }
 
+/* Multi-core: ticks 1 ms at a time. Steps cut at every event (arrival, finish, preemption, quantum up)
+   and carry lanes[c] = the process on CPU c (or null). Conventions:
+   - a process that keeps running stays on its CPU; a newly picked one takes the lowest-numbered free CPU
+   - SRTF: the k smallest remaining times run; ties: running beats waiting, then earlier arrival, then lower number
+   - RR: one shared queue; new arrivals join before processes whose quantum ran out (those rejoin in CPU order) */
+function simulateMulti(ps,algo,q,k){
+  const P=ps.map((p,i)=>({...p,i,rem:p.bt,first:null,ct:null,runs:[]})),n=P.length,steps=[];
+  if(!n)return{P,steps};
+  const core=Array(k).fill(null),used=Array(k).fill(0),Q=[];let done=0;
+  const snap=list=>list.map(p=>({id:p.id,i:p.i,at:p.at,bt:p.bt,pr:p.pr,rem:p.rem}));
+  const B=p=>`<b>${p.id}</b>`;
+  const cmp={fcfs:(a,b)=>a.at-b.at||a.i-b.i,sjf:(a,b)=>a.bt-b.bt||a.at-b.at||a.i-b.i,prio:(a,b)=>a.pr-b.pr||a.at-b.at||a.i-b.i,
+    srtf:(a,b)=>a.rem-b.rem||core.includes(b)-core.includes(a)||a.at-b.at||a.i-b.i}[algo];
+  const why={fcfs:p=>`it arrived first (AT ${p.at})`,sjf:p=>`it has the shortest burst (BT ${p.bt})`,prio:p=>`it has the highest priority (Pr ${p.pr})`,
+    srtf:p=>`it has the least remaining time (${p.rem} ms)`,rr:()=>"it is at the front of the queue"}[algo];
+  for(let t=0;;t++){
+    const notes=[],arrived=P.filter(p=>p.at===t);
+    if(arrived.length)notes.push(`${arrived.map(B).join(", ")} arrive${arrived.length>1?"":"s"}.`);
+    if(algo==="rr")Q.push(...arrived);
+    const back=[];
+    core.forEach((p,c)=>{if(!p)return;
+      if(!p.rem){notes.push(`${B(p)} finishes on CPU${c}: CT = ${t}.`);core[c]=null}
+      else if(algo==="rr"&&used[c]===q){notes.push(`${B(p)} used up its ${q} ms quantum on CPU${c}, so it goes to the back of the queue.`);back.push(p);core[c]=null}});
+    if(done===n){if(notes.length)steps[steps.length-1].note+=" "+notes.join(" ");break}
+    Q.push(...back);
+    const waiting=()=>algo==="rr"?Q:P.filter(p=>p.rem>0&&p.at<=t&&!core.includes(p)).sort(cmp);
+    if(algo==="srtf"){
+      const top=new Set(P.filter(p=>p.rem>0&&p.at<=t).sort(cmp).slice(0,k));
+      core.forEach((p,c)=>{if(!p||top.has(p))return;core[c]=null;
+        const tie=core.find(x=>x&&x.rem===p.rem);
+        notes.push(tie?`${B(tie)} and ${B(p)} are tied at ${p.rem} ms left. ${tie.id} arrived earlier, so it keeps its CPU and ${B(p)} is <b>preempted</b> from CPU${c}.`
+          :`${B(p)} (${p.rem} left) is <b>preempted</b> from CPU${c}: ${k} shorter jobs are ready.`)});
+    }
+    for(let c=0;c<k;c++){if(core[c])continue;const W=waiting();if(!W.length)break;
+      const p=algo==="rr"?Q.shift():W[0],o=W[1],key={fcfs:"at",sjf:"bt",prio:"pr",srtf:"rem"}[algo];core[c]=p;used[c]=0;
+      const tie=key&&o&&o[key]===p[key]?(p.at<o.at?` It ties with ${o.id} but arrived earlier.`:` It ties with ${o.id}; the lower process number goes first.`):"";
+      notes.push(`CPU${c} takes ${B(p)}`+(W.length>1?` because ${why(p)}.${tie}`:`, the only process waiting.`))}
+    const lanes=core.map(p=>p&&{p:p.id,i:p.i}),sig=lanes.map(x=>x?x.p:"").join(),last=steps[steps.length-1];
+    if(last&&!notes.length&&last.sig===sig)last.e=t+1;
+    else{
+      const run=core.map((p,c)=>`CPU${c} ${p?`${B(p)} (${p.rem} left)`:"idle"}`).join(", ");
+      steps.push({s:t,e:t+1,lanes,sig,queue:snap([...core.filter(Boolean),...waiting()]),
+        note:`t = ${t}: `+(core.some(Boolean)?`${notes.join(" ")} Now running: ${run}.`:notes.length?`${notes.join(" ")} Nothing is waiting, so every CPU sits <b>idle</b>.`:`No process has arrived yet, so every CPU sits <b>idle</b>.`)});
+    }
+    core.forEach((p,c)=>{if(!p)return;if(p.first===null)p.first=t;const r=p.runs[p.runs.length-1];
+      if(r&&r[1]===t)r[1]=t+1;else p.runs.push([t,t+1]);p.rem--;used[c]++;if(!p.rem){p.ct=t+1;done++}});
+  }
+  return{P,steps};
+}
+
 /* ---------- render ---------- */
 const $=id=>document.getElementById(id);
 const col=i=>`var(--p${i%8+1})`;
@@ -409,51 +494,59 @@ function renderTabs(){
   const btn=k=>`<button role="tab" type="button" aria-selected="${k===algo}" data-algo="${k}">${ALGOS[k].name}</button>`;
   const group=(label,keys)=>`<div class="tgroup" role="group" aria-label="${label}"><span class="tlabel">${label}</span><span class="bracket" aria-hidden="true"></span><div class="tbtns">${keys.map(btn).join("")}</div></div>`;
   $("tabs").innerHTML=group("Non-preemptive",["fcfs","sjf","prio"])+group("Preemptive",["srtf","rr"]);
-  $("qfield").hidden=algo!=="rr";$("quantum").value=q;
+  $("qlabel").hidden=algo!=="rr";$("quantum").value=q;$("cores").value=cores;
+  $("qfield").querySelectorAll(".stepper").forEach(s=>{const i=s.querySelector("input"),[dn,up]=s.querySelectorAll("button");dn.disabled=+i.value<=+i.min;up.disabled=i.max!==""&&+i.value>=+i.max});
   const a=ALGOS[algo];
   const sk={fcfs:"at",sjf:"bt",prio:"pr",srtf:"bt",rr:"at"}[algo];
   $("ptable").dataset.sort=sk;
   $("sortnote").innerHTML=`The highlighted column, <span class="v v-${sk}">${{at:"Arrival (AT)",bt:"Burst (BT)",pr:"Priority"}[sk]}</span>, is what ${a.name} uses to sequence the processes${algo==="srtf"?" (as remaining time)":algo==="rr"?" (queue order)":""}.`;
-  $("how").innerHTML=`<div><span class="label">How to answer</span><h2 style="margin:4px 0 6px">${a.full}${algo==="rr"?` (q = ${q} ms)`:""}</h2><p class="sortby">Sorted by: ${a.sort}</p><ol>${a.steps.map(s=>`<li>${s}</li>`).join("")}</ol><div class="rule" style="margin-top:10px"><b>Tie-breaks:</b> ${a.rule}</div></div>`;
+  $("how").innerHTML=`<div><span class="label">How to answer</span><h2 style="margin:4px 0 6px">${a.full}${algo==="rr"?` (q = ${q} ms)`:""}${cores>1?` on ${cores} CPUs`:""}</h2><p class="sortby">Sorted by: ${a.sort}</p><ol>${a.steps.map(s=>`<li>${s}</li>`).join("")}</ol><div class="rule" style="margin-top:10px"><b>Tie-breaks:</b> ${a.rule}</div>`+
+    (cores>1?`<div class="rule" style="margin-top:8px"><b>${cores} CPUs (CPU0–CPU${cores-1}):</b> ${MULTI_RULE[algo]||MULTI_RULE.np} A process that keeps running stays on its CPU. A newly picked process takes the lowest-numbered free CPU.</div>`:"")+`</div>`;
 }
-function recompute(){sel=null;result=simulate(procs,algo,q);step=Math.min(step,Math.max(0,result.steps.length-1));renderViz();renderResults()}
+function recompute(){sel=null;hlIds=[];result=simulate(procs,algo,q,cores);step=Math.min(step,Math.max(0,result.steps.length-1));renderViz();renderResults()}
 
-let sel=null; // index of the first step in the clicked Gantt bar, or null to follow the stepper
+let sel=null; // the clicked Gantt bar as {c: CPU lane, a: its first step index}, or null to follow the stepper
+// what runs during a step, per CPU lane (single-core steps have no lanes: they are lane 0)
+const laneOf=(s,c)=>s.lanes?s.lanes[c]:s.p?{p:s.p,i:s.i}:null;
+const runIds=s=>s?[...Array(s.lanes?s.lanes.length:1)].map((_,c)=>laneOf(s,c)).filter(Boolean).map(x=>x.p):[];
 function renderViz(){
   const {steps}=result;if(!steps.length)return;
-  const total=steps[steps.length-1].e,pct=x=>x/total*100;
-  // merge consecutive slices of the same process for the drawn bar; a..b = step indices inside it
-  const merged=[];steps.slice(0,step+1).forEach((s,k)=>{const m=merged[merged.length-1];if(m&&m.p===s.p&&m.e===s.s){m.e=s.e;m.b=k}else merged.push({...s,a:k,b:k})});
-  const picked=sel===null?null:merged.find(m=>m.a===sel)||null;if(!picked)sel=null;
-  const ticks=new Set([0,...merged.map(m=>m.e)]);
+  const total=steps[steps.length-1].e,pct=x=>x/total*100,K=steps[0].lanes?steps[0].lanes.length:1,multi=!!steps[0].lanes;
+  // per lane, merge consecutive steps with the same process into one drawn bar; a..b = step indices inside it
+  const lanes=[...Array(K)].map((_,c)=>{const merged=[];steps.slice(0,step+1).forEach((s,k)=>{const x=laneOf(s,c),p=x?x.p:null,m=merged[merged.length-1];
+    if(m&&m.p===p&&m.e===s.s){m.e=s.e;m.b=k}else merged.push({p,i:x?x.i:0,s:s.s,e:s.e,a:k,b:k,c})});return merged});
+  const picked=sel&&lanes[sel.c]?lanes[sel.c].find(m=>m.a===sel.a)||null:null;if(!picked)sel=null;
+  const ticks=new Set([0,...lanes.flat().map(m=>m.e)]);
   const arrivals={};procs.forEach((p,i)=>(arrivals[p.at]??=[]).push({id:p.id,i}));
+  const wrap=(lbl,html)=>multi?`<div class="lane"><span class="lane-lbl">${lbl}</span>${html}</div>`:html;
   $("gantt").innerHTML=
-    `<div class="arrivals">${Object.entries(arrivals).map(([t,list])=>`<span class="arr" style="left:${pct(+t)}%;--c:${col(list[0].i)}">${list.map(x=>x.id).join(" ")}</span>`).join("")}</div>`+
-    `<div class="bar${picked?" has-sel":""}" style="--u:${100/total}%">${merged.map((m,j)=>`<div class="seg${m.p?"":" idle"}${!picked&&j===merged.length-1?" now":""}${m===picked?" sel":""}" role="button" tabindex="0" data-a="${m.a}" aria-label="${m.p||"idle"} ${m.s} to ${m.e} ms" style="left:${pct(m.s)}%;width:${pct(m.e-m.s)}%;--c:${m.p?col(m.i):"none"}">${m.p||"idle"}</div>`).join("")}`+
-    [...ticks].map(t=>`<span class="tick" style="left:${pct(t)}%">${t}</span>`).join("")+`</div>`;
-  const at=picked?picked.a:step,cur=steps[at],keyFn=ALGOS[algo].key;
+    wrap("",`<div class="arrivals">${Object.entries(arrivals).map(([t,list])=>`<span class="arr" style="left:${pct(+t)}%;--c:${col(list[0].i)}">${list.map(x=>x.id).join(" ")}</span>`).join("")}</div>`)+
+    lanes.map((merged,c)=>wrap(`CPU${c}`,`<div class="bar${picked?" has-sel":""}" style="--u:${100/total}%">${merged.map((m,j)=>`<div class="seg${m.p?"":" idle"}${!picked&&j===merged.length-1?" now":""}${m===picked?" sel":""}" role="button" tabindex="0" data-c="${c}" data-a="${m.a}" aria-label="${multi?`CPU${c} `:""}${m.p||"idle"} ${m.s} to ${m.e} ms" style="left:${pct(m.s)}%;width:${pct(m.e-m.s)}%;--c:${m.p?col(m.i):"none"}">${m.p||"idle"}</div>`).join("")}`+
+      (c===K-1?[...ticks].map(t=>`<span class="tick" style="left:${pct(t)}%">${t}</span>`).join(""):"")+`</div>`)).join("");
+  const at=picked?picked.a:step,cur=steps[at],keyFn=ALGOS[algo].key,picks=runIds(cur);
   renderSrtf(at);
-  $("queue").innerHTML=cur.queue.length?cur.queue.map(p=>`<span class="chip${p.id===cur.pick?" pick":""}"><span class="dot" style="--c:${col(p.i)}"></span>${p.id} <small>${keyFn(p)}</small></span>`).join(algo==="rr"?"<span class='counter'>→</span>":""):`<span class="formula">empty</span>`;
+  $("queue").innerHTML=cur.queue.length?cur.queue.map(p=>`<span class="chip${picks.includes(p.id)?" pick":""}"><span class="dot" style="--c:${col(p.i)}"></span>${p.id} <small>${keyFn(p)}</small></span>`).join(algo==="rr"&&!multi?"<span class='counter'>→</span>":""):`<span class="formula">empty</span>`;
   if(picked){
-    const j=merged.indexOf(picked),prev=merged[j-1];
-    const head=`<b>${picked.p||"Idle"}</b> runs t = ${picked.s}–${picked.e} ms, bar ${j+1} of ${merged.length}`+(prev?`, right after ${prev.p||"idle time"}.`:`, the first on the chart.`);
+    const merged=lanes[picked.c],j=merged.indexOf(picked),prev=merged[j-1];
+    const head=`<b>${picked.p||"Idle"}</b> runs${multi?` on CPU${picked.c}`:""} t = ${picked.s}–${picked.e} ms, bar ${j+1} of ${merged.length}`+(prev?`, right after ${prev.p||"idle time"}.`:`, the first on the chart.`);
     $("note").innerHTML=head+"<br>"+steps.slice(picked.a,picked.b+1).map(x=>x.note).join("<br>");
   }else{
     $("note").innerHTML=cur.note;
   }
   $("prev").disabled=$("first").disabled=step===0;
   $("next").disabled=$("last").disabled=step===steps.length-1;
-  highlightRow(cur.p);
+  highlightRow(picked?picked.p?[picked.p]:[]:picks);
 }
 
 function renderSrtf(at){
   const rr=algo==="rr";
   $("srtf").hidden=!rr&&algo!=="srtf";if($("srtf").hidden)return;
-  $("rtt-label").textContent=rr?"Ready queue, front to back · re-ordered after every time slice":"Remaining time, least to most · re-sorted at every decision";
+  $("rtt-label").textContent=rr?"Ready queue, front to back (re-ordered after every time slice)":"Remaining time, least to most (re-sorted at every decision)";
   const steps=result.steps,cur=steps[at],t=cur.s;
-  const used={};steps.slice(0,at).forEach(x=>{if(x.p)used[x.p]=(used[x.p]||0)+x.e-x.s});
+  const used={};steps.slice(0,at).forEach(x=>runIds(x).forEach(id=>used[id]=(used[id]||0)+x.e-x.s));
+  const running=runIds(cur),cpuOf=id=>cur.lanes?cur.lanes.findIndex(l=>l&&l.p===id):-1;
   const list=procs.map((p,i)=>{const rem=p.bt-(used[p.id]||0);
-    const state=rem===0?"done":p.at>t?"later":p.id===cur.p?"run":"wait";return{...p,i,rem,state}});
+    const state=rem===0?"done":p.at>t?"later":running.includes(p.id)?"run":"wait";return{...p,i,rem,state}});
   const order={run:0,wait:0,later:1,done:2},maxBt=Math.max(...procs.map(p=>p.bt));
   const qpos={};cur.queue.forEach((x,k)=>qpos[x.id]=k);
   list.sort((a,b)=>order[a.state]-order[b.state]||(rr&&a.state!=="later"&&a.state!=="done"?qpos[a.id]-qpos[b.id]:0)||a.rem-b.rem||(a.state==="run"?-1:b.state==="run"?1:0)||a.at-b.at);
@@ -464,7 +557,7 @@ function renderSrtf(at){
   $("rtt").innerHTML=`<thead><tr><th class="num">#</th><th>Process</th><th class="num"><span class="v v-at">AT</span></th><th class="num"><span class="v v-bt">BT</span></th><th>Remaining at t = ${t}</th><th>Status</th></tr></thead><tbody>`+
     list.map((p,k)=>`<tr data-id="${p.id}" class="${p.state==="run"?"run":p.state==="wait"?"":p.state==="later"?"off later":"off"}"><td class="num">${p.state==="run"||p.state==="wait"?k+1:"–"}</td><td>${pid(p.id,p.i)}</td><td class="num">${p.at}</td><td class="num">${p.bt}</td>
       <td class="num" style="text-align:left"><span class="v v-bt">${p.rem}</span><span class="meter" style="--c:${col(p.i)};width:${p.bt/maxBt*140}px"><i style="width:${p.rem/p.bt*100}%"></i></span></td>
-      <td>${p.state==="later"?`Arrives at t = ${p.at}`:p.state==="done"?`Done at t = ${ctOf(p.id)}`:label[p.state]}</td></tr>`).join("")+"</tbody>";
+      <td>${p.state==="later"?`Arrives at t = ${p.at}`:p.state==="done"?`Done at t = ${ctOf(p.id)}`:p.state==="run"&&cur.lanes?`Runs now on CPU${cpuOf(p.id)}`:label[p.state]}</td></tr>`).join("")+"</tbody>";
   document.querySelectorAll("#rtt tbody tr").forEach(tr=>{const old=before[tr.dataset.id];if(old===undefined)return;
     const dy=old-tr.getBoundingClientRect().top;if(!dy)return;
     tr.style.transition="none";tr.style.transform=`translateY(${dy}px)`;tr.getBoundingClientRect();tr.style.transition="";tr.style.transform=""});
@@ -480,11 +573,11 @@ function solution(key){
       <div>= (${rows.map(r=>V(k,r[k])).join(" + ")}) ÷ ${n}</div><div>= ${V(k,sum)} ÷ ${n} = ${V(k,fmt(+(sum/n).toFixed(2)))} ms</div></div>`;
   }
   const r=rows.find(x=>x.id===id);if(!r)return "";
-  if(k==="start")return `<h3>${id} · Start time</h3><div class="eq"><div>${V("st","Start")} = ${V("st",r.first)} ms</div><div class="hint">First moment ${id} gets the CPU</div></div>`;
-  if(k==="ct")return `<h3>${id} · Completion time</h3><div class="eq"><div>${V("ct","CT")} = ${V("ct",r.ct)} ms</div><div class="hint">End of ${id}'s last slice on the Gantt chart</div></div>`;
-  if(k==="tat")return `<h3>${id} · Turnaround time</h3><div class="eq"><div>${V("tat","TAT")} = ${V("ct","CT")} − ${V("at","AT")}</div>
+  if(k==="start")return `<h3>${id} start time</h3><div class="eq"><div>${V("st","Start")} = ${V("st",r.first)} ms</div><div class="hint">First moment ${id} gets the CPU</div></div>`;
+  if(k==="ct")return `<h3>${id} completion time</h3><div class="eq"><div>${V("ct","CT")} = ${V("ct",r.ct)} ms</div><div class="hint">End of ${id}'s last slice on the Gantt chart</div></div>`;
+  if(k==="tat")return `<h3>${id} turnaround time</h3><div class="eq"><div>${V("tat","TAT")} = ${V("ct","CT")} − ${V("at","AT")}</div>
       <div>= ${V("ct",r.ct)} − ${V("at",r.at)}</div><div>= ${V("tat",r.tat)} ms</div></div>`;
-  return `<h3>${id} · Waiting time</h3><div class="eq"><div>${V("wt","WT")} = ${V("tat","TAT")} − ${V("bt","BT")}</div>
+  return `<h3>${id} waiting time</h3><div class="eq"><div>${V("wt","WT")} = ${V("tat","TAT")} − ${V("bt","BT")}</div>
       <div>= ${V("tat",r.tat)} − ${V("bt",r.bt)}</div><div>= ${V("wt",r.wt)} ms</div></div>`;
 }
 function showSol(key){
@@ -510,27 +603,35 @@ function renderResults(){
   showSol(selKey);
   highlightRow();
 }
-function highlightRow(p){
-  if(!result||!result.steps.length)return;
-  if(p===undefined)p=(sel===null?result.steps[step]:result.steps[sel]||{}).p;
-  document.querySelectorAll("#rtable tr[data-id]").forEach(tr=>tr.classList.toggle("hl",$("practice").ariaPressed!=="true"&&tr.dataset.id===p));
+let hlIds=[];
+function highlightRow(ids=hlIds){
+  hlIds=ids;
+  document.querySelectorAll("#rtable tr[data-id]").forEach(tr=>tr.classList.toggle("hl",$("practice").ariaPressed!=="true"&&ids.includes(tr.dataset.id)));
 }
 
 /* ---------- practice: the user's own Gantt chart ---------- */
-const scratch={},sHist={};let sSel=null,drag=null,sNext=undefined,sChecked=false,sPeek=false;const sMarks={};
-const sBars=()=>scratch[algo]??=[];
+// scratch[algo] = one bar list per CPU; sLane/sSel = the selected bar's CPU and index
+const scratch={},sHist={};let sSel=null,sLane=0,drag=null,sNext=undefined,sChecked=false,sPeek=false;const sMarks={};
+const sLanes=()=>{const L=scratch[algo]??=[];while(L.length<cores)L.push([]);return L.slice(0,cores)};
+const sBars=(c=sLane)=>sLanes()[c];
 const sStack=()=>sHist[algo]??=[];
-const sLayout=()=>{let t=0;return sBars().map(b=>{const s=t;t+=b.d;return{...b,s,e:t}})};
-const sPush=()=>{sChecked=false;const h=sStack();h.push(JSON.stringify(sBars()));if(h.length>80)h.shift()};
-const sUsed=()=>{const u={};sBars().forEach(b=>{if(b.p)u[b.p]=(u[b.p]||0)+b.d});return u};
+const sLayout=(c=sLane)=>{let t=0;return sBars(c).map(b=>{const s=t;t+=b.d;return{...b,s,e:t}})};
+const sPush=()=>{sChecked=false;const h=sStack();h.push(JSON.stringify(sLanes()));if(h.length>80)h.shift()};
+const sUsed=()=>{const u={};sLanes().flat().forEach(b=>{if(b.p)u[b.p]=(u[b.p]||0)+b.d});return u};
+const sReset=()=>{scratch[algo]=[];sHist[algo]=[];sSel=null;sLane=0;sChecked=false;$("s-result").textContent=""};
 const pIndex=id=>procs.findIndex(p=>p.id===id);
-function sAdd(p){
-  if(p&&pIndex(p)<0)return;const d=1; // the user stretches it to the right length
-  sPush();sBars().push({p,d});sSel=sBars().length-1;$("s-result").textContent="";renderScratch();
+// longest a bar may grow: a process bar up to what is left of its burst, an idle bar up to where the answer chart ends
+const sSolEnd=()=>result.steps.length?result.steps[result.steps.length-1].e:0;
+const sLeft=p=>{const x=procs.find(y=>y.id===p);return x?x.bt-(sUsed()[p]||0):0};
+const sMax=(c,k)=>{const b=sLayout(c)[k];if(!b)return 1;return Math.max(b.d,b.p?b.d+sLeft(b.p):sSolEnd()-b.s)};
+const sCanAdd=(p,c)=>p?sLeft(p)>0:sLayout(c).reduce((a,b)=>a+b.d,0)<sSolEnd();
+function sAdd(p,c=0){
+  if(p&&pIndex(p)<0||!sCanAdd(p,c))return;const d=1; // the user stretches it to the right length
+  sLane=c;sPush();sBars().push({p,d});sSel=sBars().length-1;$("s-result").textContent="";renderScratch();
 }
 function sAct(a){
   const B=sBars(),k=sSel;if(k===null||!B[k])return;
-  const ok={del:true,plus:true,minus:B[k].d>1,left:k>0,right:k<B.length-1}[a];if(!ok)return;
+  const ok={del:true,plus:B[k].d<sMax(sLane,k),minus:B[k].d>1,left:k>0,right:k<B.length-1}[a];if(!ok)return;
   sPush();
   if(a==="del"){B.splice(k,1);sSel=B.length?Math.min(k,B.length-1):null}
   else if(a==="plus")B[k].d++;
@@ -549,29 +650,32 @@ function renderRem(){
 }
 function renderScratch(){
   if(!result||$("scratch").hidden)return;
-  const hadFocus=$("s-gantt").contains(document.activeElement);
+  const hadFocus=$("s-gantt").contains(document.activeElement),multi=cores>1;
+  const wrap=(lbl,html)=>multi?`<div class="lane"><span class="lane-lbl">${lbl}</span>${html}</div>`:html;
+  const solEnd=result.steps.length?result.steps[result.steps.length-1].e:0;
+  const LS=[...Array(cores)].map((_,c)=>sLayout(c)),ends=LS.map(L=>L.length?L[L.length-1].e:0);
   if(sPeek){
-    const sol=[];for(const x of result.steps){const l=sol[sol.length-1];if(l&&l.p===x.p&&l.e===x.s)l.e=x.e;else sol.push({p:x.p,i:x.i,s:x.s,e:x.e})}
-    const T=Math.max(sol.length?sol[sol.length-1].e:1,sLayout().reduce((a,b)=>a+b.d,0),1),P=x=>x/T*100;
+    const sol=[...Array(cores)].map((_,c)=>{const m=[];for(const x of result.steps){const l=laneOf(x,c),p=l?l.p:null,last=m[m.length-1];
+      if(last&&last.p===p&&last.e===x.s)last.e=x.e;else m.push({p,i:l?l.i:0,s:x.s,e:x.e})}return m});
+    const T=Math.max(solEnd,...ends,1),P=x=>x/T*100;
     const arr={};procs.forEach((p,i)=>(arr[p.at]??=[]).push({id:p.id,i}));
-    $("s-gantt").innerHTML=`<div class="arrivals" style="height:36px">${Object.entries(arr).map(([t,l])=>`<span class="arr" style="left:${P(+t)}%;bottom:6px;--c:${col(l[0].i)}">${l.map(x=>x.id).join(" ")}</span>`).join("")}</div>`+
-      `<div class="bar peeking" style="--u:${100/T}%">`+Object.keys(arr).map(t=>`<span class="arrline" style="left:${P(+t)}%"></span>`).join("")+
-      sol.map(m=>`<div class="seg${m.p?"":" idle"}" style="left:${P(m.s)}%;width:${P(m.e-m.s)}%;--c:${m.p?col(m.i):"none"}">${m.e-m.s>1?(m.p||"idle"):""}</div>`).join("")+
-      [...new Set([0,...sol.map(m=>m.e)])].map(t=>`<span class="tick" style="left:${P(t)}%">${t}</span>`).join("")+`</div>`;
+    $("s-gantt").innerHTML=wrap("",`<div class="arrivals" style="height:36px">${Object.entries(arr).map(([t,l])=>`<span class="arr" style="left:${P(+t)}%;bottom:6px;--c:${col(l[0].i)}">${l.map(x=>x.id).join(" ")}</span>`).join("")}</div>`)+
+      sol.map((S,c)=>wrap(`CPU${c}`,`<div class="bar peeking" style="--u:${100/T}%">`+Object.keys(arr).map(t=>`<span class="arrline" style="left:${P(+t)}%"></span>`).join("")+
+        S.map(m=>`<div class="seg${m.p?"":" idle"}" style="left:${P(m.s)}%;width:${P(m.e-m.s)}%;--c:${m.p?col(m.i):"none"}">${m.e-m.s>1?(m.p||"idle"):""}</div>`).join("")+
+        [...new Set([0,...S.map(m=>m.e)])].map(t=>`<span class="tick" style="left:${P(t)}%">${t}</span>`).join("")+`</div>`)).join("");
     return;
   }
-  const L=sLayout(),end=L.length?L[L.length-1].e:0,used=sUsed();
-  const solEnd=result.steps.length?result.steps[result.steps.length-1].e:0;
-  const total=Math.max(solEnd,end,1),pct=x=>x/total*100;
+  const used=sUsed(),total=Math.max(solEnd,...ends,1),pct=x=>x/total*100;
   if(sNext===undefined||(sNext&&pIndex(sNext)<0))sNext=procs[0]?procs[0].id:"";
   $("s-add").innerHTML=procs.map((p,i)=>`<button type="button" class="addbtn" aria-pressed="${sNext===p.id}" data-add="${p.id}"><span class="dot" style="--c:${col(i)}"></span>${p.id}</button>`).join("")+
     `<button type="button" class="addbtn" aria-pressed="${sNext===""}" data-add=""><span class="dot" style="--c:var(--idle)"></span>Idle</button>`;
-  const warns=[],bad=new Set();
+  const warns=[],bad=new Set(),cpu=c=>multi?` on CPU${c}`:"";
   if(sChecked){
-  L.forEach((b,k)=>{if(!b.p)return;const p=procs.find(x=>x.id===b.p);if(!p)return;
-    if(b.s<p.at){warns.push(`${b.p} starts at t = ${b.s}, but it only arrives at t = ${p.at}.`);bad.add(k)}
-    if(algo==="rr"&&b.d>q){warns.push(`${b.p} runs ${b.d} ms in one turn at t = ${b.s}. The quantum is ${q} ms.`);bad.add(k)}});
-  procs.forEach(p=>{const u=used[p.id]||0;if(u>p.bt){warns.push(`${p.id} is on the chart for ${u} ms, but its burst time is ${p.bt} ms.`);L.forEach((b,k)=>{if(b.p===p.id)bad.add(k)})}});
+  LS.forEach((L,c)=>L.forEach((b,k)=>{if(!b.p)return;const p=procs.find(x=>x.id===b.p);if(!p)return;
+    if(b.s<p.at){warns.push(`${b.p} starts at t = ${b.s}${cpu(c)}, but it only arrives at t = ${p.at}.`);bad.add(c+":"+k)}
+    if(algo==="rr"&&b.d>q){warns.push(`${b.p} runs ${b.d} ms in one turn at t = ${b.s}${cpu(c)}. The quantum is ${q} ms.`);bad.add(c+":"+k)}
+    LS.forEach((L2,c2)=>{if(c2>c)L2.forEach((b2,k2)=>{if(b2.p===b.p&&b2.s<b.e&&b.s<b2.e){warns.push(`${b.p} runs on CPU${c} and CPU${c2} at the same time (t = ${Math.max(b.s,b2.s)}–${Math.min(b.e,b2.e)}).`);bad.add(c+":"+k);bad.add(c2+":"+k2)}})})}));
+  procs.forEach(p=>{const u=used[p.id]||0;if(u>p.bt){warns.push(`${p.id} is on the chart for ${u} ms, but its burst time is ${p.bt} ms.`);LS.forEach((L,c)=>L.forEach((b,k)=>{if(b.p===p.id)bad.add(c+":"+k)}))}});
   procs.forEach(p=>{const m=sMarks[p.id];if(m===undefined)warns.push(`${p.id}'s arrival marker is not on the chart yet.`);else if(m!==p.at)warns.push(`${p.id}'s arrival marker is at t = ${m}, but ${p.id} arrives at t = ${p.at}.`)});
   }
   $("s-warn").innerHTML=warns.map(w=>`<li>${w}</li>`).join("");$("s-warn").hidden=!warns.length;
@@ -579,44 +683,44 @@ function renderScratch(){
   const tray=procs.map((p,i)=>({id:p.id,i})).filter(m=>sMarks[m.id]===undefined);
   const seen={};placed.forEach(m=>{m.k=seen[m.t]=(seen[m.t]??-1)+1});
   const rows=Math.max(1,...placed.map(m=>m.k+1));
-  const ticks=new Set([0,...L.map(b=>b.e)]);
-  $("s-tray").innerHTML=tray.length?`<span class="label">Arrival markers · drag each onto its arrival time, or back here to remove it</span>`+tray.map(m=>`<span class="mark-chip" data-mark="${m.id}" style="--c:${col(m.i)}"><span class="dot" style="--c:${col(m.i)}"></span>${m.id}</span>`).join(""):`<span class="label">All arrival markers placed · drag one back here to remove it</span>`;
+  $("s-tray").innerHTML=tray.length?`<span class="label">Arrival markers: drag each onto its arrival time, or back here to remove it</span>`+tray.map(m=>`<span class="mark-chip" data-mark="${m.id}" style="--c:${col(m.i)}"><span class="dot" style="--c:${col(m.i)}"></span>${m.id}</span>`).join(""):`<span class="label">All arrival markers placed. Drag one back here to remove it</span>`;
   $("s-gantt").innerHTML=
-    `<div class="arrivals" style="height:${20+rows*16}px">${placed.map(m=>`<span class="arr mark" data-mark="${m.id}" title="${m.id} at t = ${m.t}" style="left:${pct(m.t)}%;bottom:${6+m.k*16}px;--c:${col(m.i)}">${m.id}${drag&&drag.id===m.id?` · ${m.t}`:""}</span>`).join("")}</div>`+
-    `<div class="bar" id="s-bar" data-total="${total}" style="--u:${100/total}%">`+
-    [...new Set(placed.map(m=>m.t))].map(t=>`<span class="arrline" style="left:${pct(t)}%"></span>`).join("")+
-    L.map((b,k)=>`<div class="seg${b.p?"":" idle"}${k===sSel?" sel":""}${bad.has(k)?" bad":""}" role="button" tabindex="0" data-k="${k}" aria-label="${b.p||"Idle"}, ${b.s} to ${b.e} ms" title="${b.p||"Idle"} · ${b.s}–${b.e}" style="left:${pct(b.s)}%;width:${pct(b.d)}%;--c:${b.p?col(pIndex(b.p)):"none"}">${b.d>1?(b.p||"idle"):""}<span class="grip" data-grip aria-hidden="true"></span></div>`).join("")+
-    `<button type="button" class="plus" data-plus style="left:${pct(end)}%" aria-label="Add a ${sNext||"idle"} bar at t = ${end}" title="Add ${sNext||"idle"} at t = ${end}">+</button>`+
-    [...ticks].map(t=>`<span class="tick" style="left:${pct(t)}%">${t}</span>`).join("")+`</div>`;
-  const sb=sSel!==null?L[sSel]:null;
-  $("s-edit").innerHTML=sb?`${sb.p?pid(sb.p,pIndex(sb.p)):`<span class="pid">Idle</span>`}<span class="counter">t = ${sb.s}–${sb.e}</span>
+    wrap("",`<div class="arrivals" style="height:${20+rows*16}px">${placed.map(m=>`<span class="arr mark" data-mark="${m.id}" title="${m.id} at t = ${m.t}" style="left:${pct(m.t)}%;bottom:${6+m.k*16}px;--c:${col(m.i)}">${m.id}${drag&&drag.id===m.id?` at ${m.t}`:""}</span>`).join("")}</div>`)+
+    LS.map((L,c)=>wrap(`CPU${c}`,`<div class="bar" data-lane="${c}" data-total="${total}" style="--u:${100/total}%">`+
+      [...new Set(placed.map(m=>m.t))].map(t=>`<span class="arrline" style="left:${pct(t)}%"></span>`).join("")+
+      L.map((b,k)=>`<div class="seg${b.p?"":" idle"}${c===sLane&&k===sSel?" sel":""}${bad.has(c+":"+k)?" bad":""}" role="button" tabindex="0" data-lane="${c}" data-k="${k}" aria-label="${multi?`CPU${c} `:""}${b.p||"Idle"}, ${b.s} to ${b.e} ms" title="${b.p||"Idle"}, ${b.s}–${b.e}" style="left:${pct(b.s)}%;width:${pct(b.d)}%;--c:${b.p?col(pIndex(b.p)):"none"}">${b.d>1?(b.p||"idle"):""}<span class="grip" data-grip aria-hidden="true"></span></div>`).join("")+
+      `<button type="button" class="plus" data-plus="${c}" ${sCanAdd(sNext||null,c)?"":"disabled"} style="left:${pct(ends[c])}%" aria-label="Add a ${sNext||"idle"} bar${cpu(c)} at t = ${ends[c]}" title="Add ${sNext||"idle"}${cpu(c)} at t = ${ends[c]}">+</button>`+
+      [...new Set([0,...L.map(b=>b.e)])].map(t=>`<span class="tick" style="left:${pct(t)}%">${t}</span>`).join("")+`</div>`)).join("");
+  const SL=LS[sLane]||[],sb=sSel!==null?SL[sSel]:null;
+  $("s-edit").innerHTML=sb?`${multi?`<span class="counter">CPU${sLane}</span>`:""}${sb.p?pid(sb.p,pIndex(sb.p)):`<span class="pid">Idle</span>`}<span class="counter">t = ${sb.s}–${sb.e}</span>
       <button type="button" data-act="left" ${sSel>0?"":"disabled"}>${IC.left}Move</button><button type="button" data-act="minus" ${sb.d>1?"":"disabled"}>− 1 ms</button>
-      <span class="score">${sb.d} ms</span><button type="button" data-act="plus">+ 1 ms</button>
-      <button type="button" data-act="right" ${sSel<L.length-1?"":"disabled"}>Move${IC.right}</button><button type="button" data-act="del" class="danger">Delete bar</button>`
+      <span class="score">${sb.d} ms</span><button type="button" data-act="plus" ${sb.d<sMax(sLane,sSel)?"":"disabled"}>+ 1 ms</button>
+      <button type="button" data-act="right" ${sSel<SL.length-1?"":"disabled"}>Move${IC.right}</button><button type="button" data-act="del" class="danger">Delete bar</button>`
     :`<span class="formula">Select a bar to move, resize or delete it.</span>`;
-  $("s-undo").disabled=!sStack().length;$("s-clear").disabled=!L.length&&!placed.length;
-  if(hadFocus&&sSel!==null){const el=document.querySelector(`#s-gantt .seg[data-k="${sSel}"]`);if(el)el.focus({preventScroll:true})}
+  $("s-undo").disabled=!sStack().length;$("s-clear").disabled=!LS.some(L=>L.length)&&!placed.length;
+  if(hadFocus&&sSel!==null)sFocus();
 }
+const sFocus=()=>{const el=document.querySelector(`#s-gantt .seg[data-lane="${sLane}"][data-k="${sSel}"]`);if(el)el.focus({preventScroll:true})};
 $("s-add").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(b){sNext=b.dataset.add;renderScratch()}});
-$("s-gantt").addEventListener("click",e=>{if(e.target.closest("[data-plus]"))sAdd(sNext||null)});
+$("s-gantt").addEventListener("click",e=>{const pl=e.target.closest("[data-plus]");if(pl)sAdd(sNext||null,+pl.dataset.plus)});
 $("s-edit").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b)sAct(b.dataset.act)});
-$("s-undo").onclick=()=>{const h=sStack();if(!h.length)return;sChecked=false;scratch[algo]=JSON.parse(h.pop());if(sSel!==null&&sSel>=sBars().length)sSel=sBars().length?sBars().length-1:null;$("s-result").textContent="";renderScratch()};
+$("s-undo").onclick=()=>{const h=sStack();if(!h.length)return;sChecked=false;scratch[algo]=JSON.parse(h.pop());const B=sBars();if(sSel!==null&&sSel>=B.length)sSel=B.length?B.length-1:null;$("s-result").textContent="";renderScratch()};
 const sClearMarks=()=>{for(const k in sMarks)delete sMarks[k]};
-$("s-clear").onclick=()=>{if(!sBars().length&&!Object.keys(sMarks).length)return;sPush();scratch[algo]=[];sClearMarks();sSel=null;$("s-result").textContent="";renderScratch()};
+$("s-clear").onclick=()=>{if(!sLanes().some(L=>L.length)&&!Object.keys(sMarks).length)return;sPush();scratch[algo]=[];sClearMarks();sSel=null;$("s-result").textContent="";renderScratch()};
 const sg=$("s-gantt");
 const sDown=e=>{
   const mk=e.target.closest("[data-mark]");
   if(mk&&e.button===0){drag={mode:"mark",id:mk.dataset.mark,x0:e.clientX,moved:false};sg.setPointerCapture(e.pointerId);e.preventDefault();return}
   const seg=e.target.closest(".seg[data-k]");if(!seg||e.button>0)return;
-  sSel=+seg.dataset.k;drag={k:sSel,mode:e.target.closest("[data-grip]")?"size":"move",x0:e.clientX,moved:false,pushed:false};
+  sLane=+seg.dataset.lane;sSel=+seg.dataset.k;drag={k:sSel,mode:e.target.closest("[data-grip]")?"size":"move",x0:e.clientX,moved:false,pushed:false};
   sg.setPointerCapture(e.pointerId);e.preventDefault();renderScratch();
-  const el=document.querySelector(`#s-gantt .seg[data-k="${sSel}"]`);if(el)el.focus({preventScroll:true});
+  sFocus();
 };
 sg.addEventListener("pointerdown",sDown);$("s-tray").addEventListener("pointerdown",sDown);
 sg.addEventListener("pointermove",e=>{
   if(!drag)return;
   if(!drag.moved&&Math.abs(e.clientX-drag.x0)<4)return;drag.moved=true;
-  const bar=$("s-bar"),r=bar.getBoundingClientRect(),t=(e.clientX-r.left)/r.width*+bar.dataset.total;
+  const bar=sg.querySelector(".bar[data-total]"),r=bar.getBoundingClientRect(),t=(e.clientX-r.left)/r.width*+bar.dataset.total;
   if(drag.mode==="mark"){
     const tr=$("s-tray").getBoundingClientRect(),inTray=e.clientY<=tr.bottom;
     const v=inTray||t<-0.6?undefined:Math.max(0,Math.min(+bar.dataset.total,Math.round(t)));
@@ -626,7 +730,7 @@ sg.addEventListener("pointermove",e=>{
   const B=sBars(),L=sLayout();if(!B[drag.k])return;
   const once=()=>{if(!drag.pushed){sPush();drag.pushed=true}};
   if(drag.mode==="size"){
-    const d=Math.max(1,Math.round(t-L[drag.k].s));
+    const d=Math.min(sMax(sLane,drag.k),Math.max(1,Math.round(t-L[drag.k].s)));
     if(d!==B[drag.k].d){once();B[drag.k].d=d;renderScratch()}
   }else{
     const target=L.filter((b,j)=>j!==drag.k&&(b.s+b.e)/2<t).length;
@@ -641,7 +745,7 @@ sg.addEventListener("keydown",e=>{
   const a={Delete:"del",Backspace:"del",ArrowLeft:"left",ArrowRight:"right","+":"plus","=":"plus","-":"minus"}[e.key];
   if(a){e.preventDefault();sAct(a)}
 });
-sg.addEventListener("focusin",e=>{const seg=e.target.closest(".seg[data-k]");if(seg&&+seg.dataset.k!==sSel&&!drag){sSel=+seg.dataset.k;renderScratch()}});
+sg.addEventListener("focusin",e=>{const seg=e.target.closest(".seg[data-k]");if(seg&&(+seg.dataset.k!==sSel||+seg.dataset.lane!==sLane)&&!drag){sLane=+seg.dataset.lane;sSel=+seg.dataset.k;renderScratch()}});
 const peek=on=>{if(sPeek===on)return;sPeek=on;$("s-peek").classList.toggle("held",on);renderScratch()};
 $("s-peek").addEventListener("pointerdown",e=>{e.preventDefault();$("s-peek").setPointerCapture(e.pointerId);peek(true)});
 for(const ev of ["pointerup","pointercancel","lostpointercapture","blur"])$("s-peek").addEventListener(ev,()=>peek(false));
@@ -652,13 +756,20 @@ $("s-peek").addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter")peek(fa
 $("ptable").addEventListener("input",e=>{const t=e.target;if(!t.dataset.k)return;const v=parseInt(t.value,10);if(isNaN(v))return;procs[t.dataset.i][t.dataset.k]=Math.max(t.dataset.k==="bt"?1:0,v);step=0;recompute()});
 $("ptable").addEventListener("click",e=>{const d=e.target.closest("[data-del]");if(!d)return;procs.splice(+d.dataset.del,1);procs.forEach((p,i)=>p.id="P"+(i+1));step=0;renderProcs();recompute()});
 $("add").onclick=()=>{const last=procs[procs.length-1];procs.push({id:"P"+(procs.length+1),at:last?last.at+1:0,bt:3,pr:procs.length+1});renderProcs();recompute()};
-$("reset").onclick=()=>{procs=JSON.parse(JSON.stringify(QUIZ));step=0;renderProcs();recompute()};
+$("reset").onclick=()=>{procs=quizData();step=0;renderProcs();recompute()};
 $("rand").onclick=()=>{const r=(lo,hi)=>lo+Math.floor(Math.random()*(hi-lo+1)),n=r(4,6),pr=[...Array(n)].map((_,i)=>i+1).sort(()=>Math.random()-.5);let at=0;
   procs=pr.map((p,i)=>({id:"P"+(i+1),at:i?at+=r(0,3):0,bt:r(1,10),pr:p}));step=0;renderProcs();recompute()};
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-algo]");if(!b||b.dataset.algo===algo)return;algo=b.dataset.algo;step=0;
-  scratch[algo]=[];sHist[algo]=[];sClearMarks();sSel=null;sChecked=false;$("s-result").textContent=""; /* new technique = fresh practice chart */
+  sReset();sClearMarks(); /* new technique = fresh practice chart */
   try{localStorage.setItem("cpu-algo",algo)}catch(e){}renderTabs();recompute()});
-$("quantum").addEventListener("input",e=>{const v=parseInt(e.target.value,10);if(v>0){q=v;step=0;$("how").querySelector("h2").textContent=`Round Robin (q = ${q} ms)`;recompute()}});
+$("quantum").addEventListener("input",e=>{const v=parseInt(e.target.value,10);if(v>0){q=v;step=0;renderTabs();recompute()}});
+$("cores").addEventListener("input",e=>{const v=parseInt(e.target.value,10);if(v>=1&&v<=4&&v!==cores){cores=v;step=0;sReset();
+  try{localStorage.setItem("cpu-cores",cores)}catch(e){}renderTabs();recompute()}});
+$("cores").addEventListener("change",e=>e.target.value=cores); // snap an out-of-range entry back
+$("quantum").addEventListener("change",e=>e.target.value=q);
+// stepper arrows: nudge the input by ±1 within its min/max and let its own input handler do the rest
+$("qfield").addEventListener("click",e=>{const b=e.target.closest("[data-step]");if(!b)return;const i=b.parentNode.querySelector("input"),v=(parseInt(i.value,10)||0)+ +b.dataset.step;
+  if(v<+i.min||(i.max!==""&&v>+i.max))return;i.value=v;i.dispatchEvent(new Event("input",{bubbles:true}))});
 const go=s=>{sel=null;step=Math.max(0,Math.min(result.steps.length-1,s));renderViz()};
 $("first").onclick=()=>go(0);$("prev").onclick=()=>go(step-1);$("next").onclick=()=>go(step+1);$("last").onclick=()=>go(Infinity);
 $("play").onclick=()=>{
@@ -687,7 +798,7 @@ $("s-remt").addEventListener("pointerdown",e=>{const g=e.target.closest(".qgrip"
     up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);sOrder=[...tb.children].map(x=>x.dataset.q);renderRem()};
   addEventListener("pointermove",mv);addEventListener("pointerup",up);addEventListener("pointercancel",up)});
 $("practice").onclick=e=>{e.currentTarget.ariaPressed=e.currentTarget.ariaPressed!=="true";renderResults()};
-const pickBar=e=>{const g=e.target.closest(".seg[data-a]");if(!g)return;const a=+g.dataset.a;sel=sel===a?null:a;renderViz();const f=document.querySelector(`.seg[data-a="${a}"]`);if(f)f.focus()};
+const pickBar=e=>{const g=e.target.closest(".seg[data-a]");if(!g)return;const a=+g.dataset.a,c=+g.dataset.c;sel=sel&&sel.a===a&&sel.c===c?null:{a,c};renderViz();const f=document.querySelector(`#gantt .seg[data-c="${c}"][data-a="${a}"]`);if(f)f.focus()};
 $("gantt").addEventListener("click",pickBar);
 $("gantt").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pickBar(e)}});
 $("check").onclick=()=>{
